@@ -126,10 +126,14 @@ else if (leaderRow && me.pct >= leaderRow.pct && me.pct > 0) verdict = `You lead
 else verdict = D.k ? `AI names you in ${D.rate}% of buyer answers.` : `AI did not name you in any of ${D.n} buyer answers.`;
 const crawl = arr(r.checks).find(c => /crawler/i.test(c.label));
 const lines = [];
-lines.push(D.k ? [true, `AI names you in ${D.rate}% of answers`] : [false, `AI did not name you in ${D.n} answers`]);
+const leading = !!(D.k && (!leaderRow || me.pct >= leaderRow.pct));
+lines.push(!D.k ? [false, `AI did not name you in ${D.n} answers`] : leading ? [true, `AI names you in ${D.rate}% of answers, more than anyone else`] : [false, `AI names you in only ${D.rate}% of answers`]);
 lines.push(r.score.recognised === false ? [false, 'AI mixes you up with another company'] : [true, 'AI knows who you are']);
 lines.push(r.wrong && r.wrong.length ? [false, `AI states ${r.wrong.length} wrong ${r.wrong.length === 1 ? 'fact' : 'facts'} about you`] : [true, 'No wrong facts about you']);
-if (crawl) lines.push([crawl.status === 'pass', crawl.status === 'pass' ? 'AI can read your website' : 'AI crawlers are blocked on your website']);
+const readable = arr(r.checks).find(c => /homepage readable/i.test(c.label));
+if (readable && readable.status === 'fail') lines.push([false, 'AI sees an almost empty homepage']);
+else if (crawl && crawl.status === 'fail') lines.push([false, 'AI crawlers are blocked on your website']);
+else if (crawl && crawl.status === 'pass') lines.push([true, 'AI can read your website']);
 const actions = arr(r.actions);
 const summaryCard = `<div class="card summary">
   <h2>In short</h2>
@@ -211,7 +215,11 @@ const trustCard = `<div class="card"><h2>Sites AI trusts</h2>
 ${trusted.length ? `<table class="trust">${trusted.map(t => `<tr><td class="dn">${esc(t.domain)}</td><td class="cnt">${t.total}×</td><td class="cnt">${t.withYou ? '<span class="pill g">With you</span>' : '<span class="pill r">Not you</span>'}</td></tr>`).join('')}</table>` : '<p class="empty">AI did not cite outside sites this time.</p>'}</div>`;
 
 // ---- Get mentioned here / website check ----
-const places = arr(r.pages).slice(0, 3).map(p => ({ t: p.title || p.domain, m: p.rivals && p.rivals.length ? 'Names ' + p.rivals.join(', ') : p.domain, url: p.url }))
+// Product and store listings on marketplaces are not places to get mentioned; skip them.
+const isListing = u => /(amazon\.|flipkart\.|myntra\.|meesho\.|nykaa\.|jiomart\.|blinkit\.|zeptonow\.)/i.test(u || '') && /\/(dp|gp|stores|p|product|prn|s)(\/|\?|$)|[?&](k|q)=/i.test(u || '');
+// A title only counts if it reads like words (no "ref=", ids or codes).
+const okTitle = t => t && !/[=&]/.test(t) && (t.match(/[a-z]{3,}/gi) || []).length >= 2;
+const places = arr(r.pages).filter(p => !isListing(p.url)).slice(0, 3).map(p => ({ t: okTitle(p.title) ? p.title : 'A page on ' + p.domain, m: p.rivals && p.rivals.length ? 'Names ' + p.rivals.join(', ') : p.domain, url: p.url }))
   .concat(arr(r.opportunities).slice(0, 3).map(o => ({ t: o.title || (o.site === 'reddit' ? 'Reddit thread' : 'Quora answer page'), m: o.place + (o.mentioned ? ' · you were named' : ''), url: o.url })))
   .filter(p => p.url).slice(0, 5);
 const placesCard = `<div class="card"><h2>Get mentioned here</h2>

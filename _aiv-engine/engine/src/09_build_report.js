@@ -200,7 +200,7 @@ const expected = s.answers.length;
 if (s.total < Math.ceil(expected / 2)) {
   const failHtml = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6">
     <p><b>The AI visibility run for ${esc(prof.name)} did not complete.</b> Only ${s.total} of ${expected} AI calls returned an answer, so no report was sent to ${esc(v.email)}.</p>
-    <p>Most likely causes: the Gemini API key or billing, a rate limit, or the spend cap. Open the failed execution in n8n to see the error, fix it, then re-run with your own email.</p></div>`;
+    <p>Most likely causes: the DeepSeek API key or balance, a rate limit, or a Cloudflare plan limit. Open Cloudflare, Workflows, aiv-report, find this run and read the failed step, fix it, then run it again.</p></div>`;
   saveReport('failed', { message: `Only ${s.total} of ${expected} AI calls returned an answer.` });
   return [{ json: { to: C.OWNER_EMAIL, bcc: '', from: C.OWNER_EMAIL, subject: `Run failed: ${prof.name} (requested by ${v.email})`, html: failHtml, hook: '', rate: 0, mentions: 0, total: s.total, recommended: 0 } }];
 }
