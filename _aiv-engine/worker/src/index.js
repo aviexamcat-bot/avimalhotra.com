@@ -204,6 +204,29 @@ export default {
       await env.AIV_KV.put('demo:runs', JSON.stringify(runs.slice(-20)), { expirationTtl: 604800 });
       return json(req, env, 200, { ok: true, which, run: d.data.id, status: d.data.status });
     }
+    // Temporary: capped data collection for the full-report trial. Allow-listed actors, per-run cap, $1 a day in total.
+    if (url.pathname === '/api/collect/start' && req.method === 'POST') {
+      if (!env.APIFY_TOKEN) return json(req, env, 503, { ok: false, message: 'No APIFY_TOKEN' });
+      const ALLOW = ['curious_coder~facebook-ads-library-scraper', 'silva95gustavo~google-ads-scraper', 'apify~google-trends-scraper', 'apify~google-search-scraper', 'apify~instagram-profile-scraper'];
+      let b = {}; try { b = await req.json(); } catch (e) { return json(req, env, 400, { ok: false }); }
+      if (!env.OWNER_KEY || b.ownerKey !== env.OWNER_KEY) return json(req, env, 403, { ok: false, message: 'Owner key required' });
+      if (!ALLOW.includes(b.actor)) return json(req, env, 400, { ok: false, message: 'actor not allowed' });
+      const cap = Math.min(Number(b.cap) || 0.05, 0.6);
+      const maxItems = Math.min(Number(b.maxItems) || 50, 500);
+      const day = 'collect:' + new Date().toISOString().slice(0, 10);
+      const spent = Number(await env.AIV_KV.get(day)) || 0;
+      if (spent + cap > 1) return json(req, env, 429, { ok: false, message: 'Daily collection budget reached', spent });
+      await env.AIV_KV.put(day, String(+(spent + cap).toFixed(4)), { expirationTtl: 172800 });
+      const r = await fetch(`https://api.apify.com/v2/acts/${b.actor}/runs?maxTotalChargeUsd=${cap}&maxItems=${maxItems}&timeout=600`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.APIFY_TOKEN}` }, body: JSON.stringify(b.input || {}),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.data) return json(req, env, 502, { ok: false, status: r.status, apify: d.error || d });
+      const runs = JSON.parse((await env.AIV_KV.get('demo:runs')) || '[]');
+      runs.push(d.data.id);
+      await env.AIV_KV.put('demo:runs', JSON.stringify(runs.slice(-200)), { expirationTtl: 604800 });
+      return json(req, env, 200, { ok: true, run: d.data.id, cap, budgetUsedToday: +(spent + cap).toFixed(4) });
+    }
     if (url.pathname === '/api/demo/result' && req.method === 'GET') {
       const id = String(url.searchParams.get('run') || '').replace(/[^a-z0-9]/gi, '');
       const runs = JSON.parse((await env.AIV_KV.get('demo:runs')) || '[]');
@@ -211,9 +234,11 @@ export default {
       const H = { Authorization: `Bearer ${env.APIFY_TOKEN}` };
       const run = (await (await fetch(`https://api.apify.com/v2/actor-runs/${id}`, { headers: H })).json()).data || {};
       let items = [];
-      if (run.defaultDatasetId) items = await (await fetch(`https://api.apify.com/v2/datasets/${run.defaultDatasetId}/items?clean=1&limit=40`, { headers: H })).json().catch(() => []);
+      const lim = Math.min(Number(url.searchParams.get('limit')) || 40, 500), off = Math.max(Number(url.searchParams.get('offset')) || 0, 0);
+      if (run.defaultDatasetId) items = await (await fetch(`https://api.apify.com/v2/datasets/${run.defaultDatasetId}/items?clean=1&limit=${lim}&offset=${off}`, { headers: H })).json().catch(() => []);
       const trim = v => typeof v === 'string' ? v.slice(0, 200) : Array.isArray(v) ? v.slice(0, 5).map(trim) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).slice(0, 40).map(([k, x]) => [k, trim(x)])) : v;
-      return json(req, env, 200, { ok: true, status: run.status, costUsd: run.usageTotalUsd, charged: run.chargedEventCounts, seconds: run.stats && run.stats.runTimeSecs, count: Array.isArray(items) ? items.length : 0, items: Array.isArray(items) ? items.map(trim) : items });
+      const full = url.searchParams.get('full') === '1';
+      return json(req, env, 200, { ok: true, status: run.status, costUsd: run.usageTotalUsd, charged: run.chargedEventCounts, seconds: run.stats && run.stats.runTimeSecs, count: Array.isArray(items) ? items.length : 0, items: Array.isArray(items) ? (full ? items : items.map(trim)) : items });
     }
 
     if (url.pathname === '/' || url.pathname === '/api/health') {
