@@ -179,8 +179,45 @@ export default {
       return new Response(res.body, { headers: { 'Content-Type': res.contentType, 'Cache-Control': 'no-store', ...cors(req, env) } });
     }
 
+    // ---- Temporary Apify demo (DuckDuckBaby vs FirstCry). Fixed inputs, hard cost caps, 6 starts a day. Remove after the demo. ----
+    if (url.pathname === '/api/demo/start' && req.method === 'GET') {
+      if (!env.APIFY_TOKEN) return json(req, env, 503, { ok: false, message: 'No APIFY_TOKEN' });
+      const which = url.searchParams.get('which');
+      const lib = q => ({ url: `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=IN&q=${q}&search_type=keyword_unordered&media_type=all` });
+      const DEMO = {
+        meta: { actor: 'curious_coder~facebook-ads-library-scraper', cap: 0.05, maxItems: 20, input: { urls: [lib('duckduckbaby'), lib('firstcry')], limitPerSource: 10, count: 20, scrapeAdDetails: false } },
+        google: { actor: 'silva95gustavo~google-ads-scraper', cap: 0.05, maxItems: 20, input: { domains: ['duckduckbaby.in', 'firstcry.com'], region: 'IN', resultsLimit: 10, skipDetails: true } },
+        trends: { actor: 'apify~google-trends-scraper', cap: 0.03, maxItems: 2, input: { searchTerms: ['DuckDuckBaby, FirstCry'], isMultiple: true, geo: 'IN', maxItems: 2 } },
+      }[which];
+      if (!DEMO) return json(req, env, 400, { ok: false, message: 'which = meta, google or trends' });
+      const day = 'demo:' + new Date().toISOString().slice(0, 10);
+      const used = Number(await env.AIV_KV.get(day)) || 0;
+      if (used >= 6) return json(req, env, 429, { ok: false, message: 'Demo limit reached for today' });
+      await env.AIV_KV.put(day, String(used + 1), { expirationTtl: 172800 });
+      const r = await fetch(`https://api.apify.com/v2/acts/${DEMO.actor}/runs?maxTotalChargeUsd=${DEMO.cap}&maxItems=${DEMO.maxItems}&timeout=300`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.APIFY_TOKEN}` }, body: JSON.stringify(DEMO.input),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.data) return json(req, env, 502, { ok: false, status: r.status, apify: d.error || d });
+      const runs = JSON.parse((await env.AIV_KV.get('demo:runs')) || '[]');
+      runs.push(d.data.id);
+      await env.AIV_KV.put('demo:runs', JSON.stringify(runs.slice(-20)), { expirationTtl: 604800 });
+      return json(req, env, 200, { ok: true, which, run: d.data.id, status: d.data.status });
+    }
+    if (url.pathname === '/api/demo/result' && req.method === 'GET') {
+      const id = String(url.searchParams.get('run') || '').replace(/[^a-z0-9]/gi, '');
+      const runs = JSON.parse((await env.AIV_KV.get('demo:runs')) || '[]');
+      if (!runs.includes(id)) return json(req, env, 404, { ok: false, message: 'Unknown demo run' });
+      const H = { Authorization: `Bearer ${env.APIFY_TOKEN}` };
+      const run = (await (await fetch(`https://api.apify.com/v2/actor-runs/${id}`, { headers: H })).json()).data || {};
+      let items = [];
+      if (run.defaultDatasetId) items = await (await fetch(`https://api.apify.com/v2/datasets/${run.defaultDatasetId}/items?clean=1&limit=40`, { headers: H })).json().catch(() => []);
+      const trim = v => typeof v === 'string' ? v.slice(0, 200) : Array.isArray(v) ? v.slice(0, 5).map(trim) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).slice(0, 40).map(([k, x]) => [k, trim(x)])) : v;
+      return json(req, env, 200, { ok: true, status: run.status, costUsd: run.usageTotalUsd, charged: run.chargedEventCounts, seconds: run.stats && run.stats.runTimeSecs, count: Array.isArray(items) ? items.length : 0, items: Array.isArray(items) ? items.map(trim) : items });
+    }
+
     if (url.pathname === '/' || url.pathname === '/api/health') {
-      return json(req, env, 200, { ok: true, service: 'ai-visibility-check', keys: { deepseek: !!env.DEEPSEEK_API_KEY, serper: !!env.SERPER_API_KEY }, search: env.SEARCH_PROVIDER || 'deepseek' });
+      return json(req, env, 200, { ok: true, service: 'ai-visibility-check', keys: { deepseek: !!env.DEEPSEEK_API_KEY, serper: !!env.SERPER_API_KEY, apify: !!env.APIFY_TOKEN }, search: env.SEARCH_PROVIDER || 'deepseek' });
     }
     return json(req, env, 404, { ok: false, message: 'Not found' });
   },
