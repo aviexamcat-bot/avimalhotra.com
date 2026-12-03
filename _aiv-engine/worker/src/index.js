@@ -213,15 +213,20 @@ export default {
       if (!ALLOW.includes(b.actor)) return json(req, env, 400, { ok: false, message: 'actor not allowed' });
       const cap = Math.min(Number(b.cap) || 0.05, 0.6);
       const maxItems = Math.min(Number(b.maxItems) || 50, 500);
-      const day = 'collect:' + new Date().toISOString().slice(0, 10);
+      const day = 'collect2:' + new Date().toISOString().slice(0, 10); // 3 Dec trial: $0.26 of caps already reserved under the old counter, so this one allows $0.74 (total $1).
       const spent = Number(await env.AIV_KV.get(day)) || 0;
-      if (spent + cap > 1) return json(req, env, 429, { ok: false, message: 'Daily collection budget reached', spent });
+      if (spent + cap > 0.74) return json(req, env, 429, { ok: false, message: 'Daily collection budget reached', spent });
       await env.AIV_KV.put(day, String(+(spent + cap).toFixed(4)), { expirationTtl: 172800 });
       const r = await fetch(`https://api.apify.com/v2/acts/${b.actor}/runs?maxTotalChargeUsd=${cap}&maxItems=${maxItems}&timeout=600`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.APIFY_TOKEN}` }, body: JSON.stringify(b.input || {}),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.data) return json(req, env, 502, { ok: false, status: r.status, apify: d.error || d });
+      if (!r.ok || !d.data) {
+        // The run never started, so give its cap back to today's budget.
+        const now = Number(await env.AIV_KV.get(day)) || 0;
+        await env.AIV_KV.put(day, String(Math.max(0, +(now - cap).toFixed(4))), { expirationTtl: 172800 });
+        return json(req, env, 502, { ok: false, status: r.status, apify: d.error || d });
+      }
       const runs = JSON.parse((await env.AIV_KV.get('demo:runs')) || '[]');
       runs.push(d.data.id);
       await env.AIV_KV.put('demo:runs', JSON.stringify(runs.slice(-200)), { expirationTtl: 604800 });
