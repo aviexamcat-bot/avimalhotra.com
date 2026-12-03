@@ -60,7 +60,7 @@ if (store && !isOwner) {
     if (prev && store.reports && store.reports[prev]) {
       return [{ json: { ok: false, status: 200, message: 'A report for this company was made recently. Opening it now.', id: prev } }];
     }
-    return fail(429, 'A report for this company was made recently.');
+    // No finished report to open (the last run failed): let them try again; the daily cap still applies.
   }
   const count = store.daily[today] || 0;
   if (count >= CONFIG.DAILY_CAP) return fail(429, "Today's free reports are used up. Please try again tomorrow.");
