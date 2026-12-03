@@ -235,7 +235,8 @@ export default {
     if (url.pathname === '/api/demo/result' && req.method === 'GET') {
       const id = String(url.searchParams.get('run') || '').replace(/[^a-z0-9]/gi, '');
       const runs = JSON.parse((await env.AIV_KV.get('demo:runs')) || '[]');
-      if (!runs.includes(id)) return json(req, env, 404, { ok: false, message: 'Unknown demo run' });
+      const owner = env.OWNER_KEY && req.headers.get('x-owner-key') === env.OWNER_KEY;
+      if (!runs.includes(id) && !owner) return json(req, env, 404, { ok: false, message: 'Unknown demo run' });
       const H = { Authorization: `Bearer ${env.APIFY_TOKEN}` };
       const run = (await (await fetch(`https://api.apify.com/v2/actor-runs/${id}`, { headers: H })).json()).data || {};
       let items = [];
