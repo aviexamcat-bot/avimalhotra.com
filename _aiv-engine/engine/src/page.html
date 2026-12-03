@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does AI recommend your company? | Free AI visibility check</title>
+<meta name="description" content="Find out how often AI assistants recommend your company to buyers, who they name instead, and what to fix. Free report in about 4 minutes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#16151f; --muted:#6d6b7d; --faint:#a3a1b3; --line:#ecebf4; --accent:#5b4cf5; --accent-soft:#eeecfe; --bad:#d9453b; --good:#1f9d63; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:linear-gradient(180deg,#f6f5fc 0%,#efeef9 100%); min-height:100vh; -webkit-font-smoothing:antialiased; }
+  main { max-width:640px; margin:0 auto; padding:56px 20px 40px; }
+  .tag { display:inline-flex; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:5px 12px; }
+  h1 { font-size:38px; line-height:1.12; margin:16px 0 12px; letter-spacing:-.03em; }
+  .lead { font-size:17px; line-height:1.6; color:var(--muted); margin:0 0 28px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:26px; box-shadow:0 1px 2px rgba(22,21,31,.03),0 8px 24px rgba(91,76,245,.05); }
+  label { display:block; font-size:14px; font-weight:600; margin:0 0 6px; }
+  .opt { font-weight:400; color:var(--muted); }
+  input, textarea { width:100%; font-size:16px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; margin:0 0 4px; font-family:inherit; color:var(--ink); background:#fcfcfe; }
+  input:focus, textarea:focus { outline:2px solid var(--accent); border-color:transparent; background:#fff; }
+  .field { margin-bottom:16px; }
+  .err { font-size:13px; color:var(--bad); min-height:18px; }
+  .hp { position:absolute; left:-9999px; }
+  button { width:100%; font-size:16px; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:10px; padding:14px; cursor:pointer; font-family:inherit; }
+  button:hover { filter:brightness(1.05); }
+  button:disabled { opacity:.6; cursor:default; }
+  .note { font-size:13px; color:var(--muted); margin:12px 0 0; text-align:center; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:28px 0 0; }
+  .step { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .step b { display:block; font-size:14px; margin-bottom:4px; }
+  .step span { font-size:13px; color:var(--muted); line-height:1.5; }
+  #progress { display:none; }
+  #progress h2 { margin:0 0 6px; font-size:22px; letter-spacing:-.02em; }
+  #progress p { margin:0; color:var(--muted); line-height:1.6; }
+  .track { height:8px; border-radius:99px; background:#f0eff7; overflow:hidden; margin:20px 0 18px; }
+  .track i { display:block; height:100%; width:3%; background:var(--accent); border-radius:99px; transition:width 1s linear; }
+  .plist { list-style:none; margin:0; padding:0; }
+  .plist li { display:flex; gap:12px; align-items:center; padding:8px 0; color:var(--faint); font-size:15px; }
+  .plist li .ic { width:22px; height:22px; border-radius:50%; border:2px solid var(--line); flex:none; display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .plist li.on { color:var(--ink); } .plist li.on .ic { border-color:var(--accent); border-top-color:transparent; animation:spin 1s linear infinite; }
+  .plist li.done { color:var(--ink); } .plist li.done .ic { border-color:var(--good); background:var(--good); color:#fff; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .keep { margin-top:16px; font-size:13px; color:var(--muted); background:#f7f6fc; border-radius:10px; padding:10px 12px; word-break:break-all; }
+  .keep a { color:var(--accent); }
+  footer { text-align:center; font-size:13px; color:var(--muted); margin-top:40px; }
+  footer a { color:var(--accent); }
+  @media (max-width:560px) { h1 { font-size:30px; } .steps { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">Free AI visibility check</span>
+  <h1>When buyers ask AI, does it recommend you?</h1>
+  <p class="lead">Half of B2B software buyers now start their research in an AI chatbot rather than Google (G2, 2026). Enter your company and see how often AI names you, who it names instead, and exactly what to fix.</p>
+
+  <form id="f" class="card" novalidate>
+    <div class="field">
+      <label for="company">Company name</label>
+      <input id="company" name="company" autocomplete="organization" placeholder="e.g. HouseEazy">
+      <div class="err" id="e-company"></div>
+    </div>
+    <div class="field">
+      <label for="email">Your email</label>
+      <input id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com">
+      <div class="err" id="e-email"></div>
+    </div>
+    <div class="field">
+      <label for="website">Website <span class="opt">(optional, improves accuracy)</span></label>
+      <input id="website" name="website" placeholder="company.com">
+      <div class="err" id="e-website"></div>
+    </div>
+    <div class="field">
+      <label for="competitors">Your main competitors <span class="opt">(optional, up to 3, separated by commas)</span></label>
+      <input id="competitors" name="competitors" placeholder="e.g. NoBroker, Square Yards">
+    </div>
+    <div class="field">
+      <label for="questions">Your own buyer questions <span class="opt">(optional, one per line, up to 10)</span></label>
+      <textarea id="questions" name="questions" rows="3" placeholder="Which brand should I buy whisky glasses from for my dad's birthday under 3,000 rupees?"></textarea>
+    </div>
+    <input class="hp" id="nickname" name="nickname" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button id="go" type="submit">Get my free report</button>
+    <div class="err" id="e-form" style="text-align:center;margin-top:10px"></div>
+    <p class="note">Takes about 4 minutes. Your report opens right here.</p>
+  </form>
+
+  <div id="progress" class="card" role="status" aria-live="polite">
+    <h2 id="p-title">Making your report</h2>
+    <p id="p-msg">AI is answering real buyer questions about your category. Keep this page open; your report opens automatically.</p>
+    <div class="track"><i id="bar"></i></div>
+    <ul class="plist" id="plist">
+      <li><span class="ic"></span>Finding your company and category</li>
+      <li><span class="ic"></span>Researching how buyers ask on Reddit, Quora and forums</li>
+      <li><span class="ic"></span>Asking AI 16 buyer questions, 3 times each</li>
+      <li><span class="ic"></span>Asking AI about you by name</li>
+      <li><span class="ic"></span>Working out who wins instead and what to fix</li>
+    </ul>
+    <div class="keep" id="keep" style="display:none"></div>
+  </div>
+
+  <div class="steps" id="how">
+    <div class="step"><b>1. We find your category</b><span>And use the standard questions real buyers in that category ask AI.</span></div>
+    <div class="step"><b>2. We ask AI 60 times</b><span>16 buyer questions plus 4 about you, each asked 3 times.</span></div>
+    <div class="step"><b>3. You get the fix</b><span>Score, who wins instead, what AI reads, and ready-to-use fixes.</span></div>
+  </div>
+
+  <footer>Built by Avi Malhotra · <a href="https://avimalhotra.com">avimalhotra.com</a></footer>
+</main>
+<script>
+(function () {
+  var f = document.getElementById('f');
+  var btn = document.getElementById('go');
+  var REPORT = '/webhook/ai-visibility-report?id=';
+  function setErr(id, msg) { document.getElementById('e-' + id).textContent = msg || ''; }
+  ['company', 'email', 'website'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () { setErr(id, ''); setErr('form', ''); });
+  });
+
+  function track(id) {
+    f.style.display = 'none';
+    document.getElementById('how').style.display = 'none';
+    document.getElementById('progress').style.display = 'block';
+    var url = REPORT + encodeURIComponent(id);
+    var keep = document.getElementById('keep');
+    keep.style.display = 'block';
+    keep.innerHTML = 'Your report link (save it to come back later): <a href="' + url + '">' + location.origin + url + '</a>';
+    var items = document.querySelectorAll('#plist li');
+    var marks = [0, 20, 45, 170, 205];
+    var start = Date.now();
+    function paint() {
+      var s = (Date.now() - start) / 1000;
+      document.getElementById('bar').style.width = Math.min(95, 3 + s / 240 * 92) + '%';
+      for (var i = 0; i < items.length; i++) {
+        var next = i + 1 < marks.length ? marks[i + 1] : 1e9;
+        items[i].className = s >= next ? 'done' : (s >= marks[i] ? 'on' : '');
+        items[i].firstChild.textContent = s >= next ? '✓' : '';
+      }
+    }
+    paint();
+    var t = setInterval(paint, 1000);
+    function poll() {
+      fetch(url + '&format=json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.status === 'done') { clearInterval(t); document.getElementById('bar').style.width = '100%'; location.href = url; return; }
+        if (d.status === 'failed' || d.status === 'stuck' || d.status === 'missing') {
+          clearInterval(t);
+          document.getElementById('p-title').textContent = 'This report could not be finished';
+          document.getElementById('p-msg').textContent = 'Something went wrong while collecting the AI answers. Please try again in a few minutes.';
+          return;
+        }
+        setTimeout(poll, 8000);
+      }).catch(function () { setTimeout(poll, 10000); });
+    }
+    setTimeout(poll, 20000);
+  }
+
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var company = document.getElementById('company').value.trim();
+    var email = document.getElementById('email').value.trim();
+    var website = document.getElementById('website').value.trim();
+    var bad = false;
+    if (company.length < 2) { setErr('company', 'Enter your company name.'); bad = true; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErr('email', 'Enter a valid email address.'); bad = true; }
+    if (website && !/^(https?:\/\/)?[^\s.]+\.[^\s]{2,}$/i.test(website)) { setErr('website', 'That does not look like a website address.'); bad = true; }
+    if (bad) return;
+    btn.disabled = true; btn.textContent = 'Starting...';
+    fetch('/webhook/ai-visibility-run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ company: company, email: email, website: website, competitors: document.getElementById('competitors').value, questions: document.getElementById('questions').value, nickname: document.getElementById('nickname').value })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; });
+    }).then(function (res) {
+      if (res.d && res.d.id && !res.d.ok) { location.href = REPORT + encodeURIComponent(res.d.id); return; }
+      if (res.ok && res.d.ok && res.d.id) { track(res.d.id); return; }
+      setErr('form', (res.d && res.d.message) || 'Something went wrong. Please try again.');
+      btn.disabled = false; btn.textContent = 'Get my free report';
+    }).catch(function () {
+      setErr('form', 'Could not reach the server. Please try again in a minute.');
+      btn.disabled = false; btn.textContent = 'Get my free report';
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  // AI visibility check: the engine behind avimalhotra.com/check
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aiv-check",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  // One report = one Workflow run: the same steps as the old n8n workflow, each one retried on failure.
+  "workflows": [
+    { "name": "aiv-report", "binding": "REPORT_WORKFLOW", "class_name": "ReportWorkflow" }
+  ],
+  // Rate limits, cached question sets and the reports. No "id": Cloudflare creates the store on the first deploy.
+  "kv_namespaces": [
+    { "binding": "AIV_KV" }
+  ],
+  "vars": {
+    // "deepseek" (DeepSeek Search API, uses the same key) or "serper" (Google results, needs SERPER_API_KEY)
+    "SEARCH_PROVIDER": "deepseek"
+  },
+  // Secrets, added in the Cloudflare dashboard (Settings, Variables and Secrets), never in this file:
+  //   DEEPSEEK_API_KEY   required
+  //   OWNER_KEY          any long random text; opening avimalhotra.com/check/?key=<it> skips the daily limit
+  //   SERPER_API_KEY     only if SEARCH_PROVIDER is "serper"
+  "observability": { "enabled": true }
+}
