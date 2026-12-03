@@ -213,11 +213,11 @@ export default {
       if (!ALLOW.includes(b.actor)) return json(req, env, 400, { ok: false, message: 'actor not allowed' });
       const cap = Math.min(Number(b.cap) || 0.05, 0.6);
       const maxItems = Math.min(Number(b.maxItems) || 50, 500);
-      const day = 'collect2:' + new Date().toISOString().slice(0, 10); // 3 Dec trial: $0.26 of caps already reserved under the old counter, so this one allows $0.74 (total $1).
+      const day = 'collect2:' + new Date().toISOString().slice(0, 10); // 3 Dec trial: caps are ceilings. Actual Apify spend so far is $0.30, so one more $0.50-cap run keeps the worst case at $0.80.
       const spent = Number(await env.AIV_KV.get(day)) || 0;
-      if (spent + cap > 0.74) return json(req, env, 429, { ok: false, message: 'Daily collection budget reached', spent });
+      if (spent + cap > 1.07) return json(req, env, 429, { ok: false, message: 'Daily collection budget reached', spent });
       await env.AIV_KV.put(day, String(+(spent + cap).toFixed(4)), { expirationTtl: 172800 });
-      const r = await fetch(`https://api.apify.com/v2/acts/${b.actor}/runs?maxTotalChargeUsd=${cap}&maxItems=${maxItems}&timeout=600`, {
+      const r = await fetch(`https://api.apify.com/v2/acts/${b.actor}/runs?maxTotalChargeUsd=${cap}&maxItems=${maxItems}&timeout=1200`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.APIFY_TOKEN}` }, body: JSON.stringify(b.input || {}),
       });
       const d = await r.json().catch(() => ({}));
